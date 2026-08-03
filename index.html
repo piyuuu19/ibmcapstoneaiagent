@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Coffee Shop BI Dashboard</title>
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Chart.js CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <!-- html2canvas for PNG export -->
+  <script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+
+  <!-- Tailwind dark-mode config -->
+  <script>
+    tailwind.config = { darkMode: 'class' };
+  </script>
+
+  <!-- External stylesheet -->
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body class="bg-gray-50 dark:bg-gray-950 text-gray-800 dark:text-gray-100 transition-colors duration-300">
+
+  <!-- ══════════════════════════════════════════
+       LOADING OVERLAY
+  ══════════════════════════════════════════ -->
+  <div id="loadingOverlay" class="loading-overlay" role="status" aria-label="Loading data">
+    <div class="loading-spinner"></div>
+    <p class="mt-4 text-sm font-medium text-gray-600 dark:text-gray-300">Loading dashboard data…</p>
+  </div>
+
+  <!-- ══════════════════════════════════════════
+       STICKY NAVIGATION
+  ══════════════════════════════════════════ -->
+  <nav class="sticky top-0 z-40 bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700 shadow-sm">
+    <div class="max-w-screen-2xl mx-auto px-4 py-3 flex items-center gap-4 flex-wrap">
+
+      <!-- Brand -->
+      <div class="flex items-center gap-2 mr-auto">
+        <span class="text-2xl" role="img" aria-label="coffee">☕</span>
+        <div>
+          <h1 class="text-base font-bold leading-tight text-gray-900 dark:text-white">Coffee Shop BI</h1>
+          <p class="text-xs text-gray-500 dark:text-gray-400">Customer Segmentation Dashboard</p>
+        </div>
+      </div>
+
+      <!-- Search -->
+      <div class="relative">
+        <input id="globalSearch" type="search" placeholder="Search products, branches…"
+          class="pl-8 pr-3 py-1.5 text-sm rounded-lg border border-gray-300 dark:border-gray-600 bg-gray-50 dark:bg-gray-800 focus:outline-none focus:ring-2 focus:ring-amber-400 w-52"
+          aria-label="Global search" />
+        <span class="absolute left-2.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm">🔍</span>
+      </div>
+
+      <!-- Filter Toggle -->
+      <button id="filterToggleBtn" aria-expanded="false" aria-controls="filterPanel"
+        class="btn-secondary text-sm px-3 py-1.5 rounded-lg">
+        ⚙ Filters
+      </button>
+
+      <!-- Dark Mode Toggle -->
+      <button id="darkModeToggle" title="Toggle dark mode" aria-label="Toggle dark mode"
+        class="btn-icon w-9 h-9 rounded-lg flex items-center justify-center text-lg">
+        🌙
+      </button>
+
+      <!-- Export PNG -->
+      <button id="exportPNG" title="Export dashboard as PNG"
+        class="btn-secondary text-sm px-3 py-1.5 rounded-lg">
+        📸 Export PNG
+      </button>
+
+      <!-- Export CSV -->
+      <button id="exportCSV" title="Export filtered data as CSV"
+        class="btn-secondary text-sm px-3 py-1.5 rounded-lg">
+        📥 Export CSV
+      </button>
+    </div>
+  </nav>
+
+  <!-- ══════════════════════════════════════════
+       FILTER PANEL
+  ══════════════════════════════════════════ -->
+  <aside id="filterPanel" class="filter-panel hidden bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+    <div class="max-w-screen-2xl mx-auto px-4 py-4">
+      <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
+
+        <div class="filter-group">
+          <label class="filter-label" for="f-dateFrom">Date From</label>
+          <input id="f-dateFrom" type="date" class="filter-input" />
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="f-dateTo">Date To</label>
+          <input id="f-dateTo" type="date" class="filter-input" />
+        </div>
+
+        <div class="filter-group">
+          <label class="filter-label" for="f-branch">Branch</label>
+          <select id="f-branch" class="filter-input"><option value="">All Branches</option></select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="f-city">City</label>
+          <select id="f-city" class="filter-input"><option value="">All Cities</option></select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="f-customerType">Customer Type</label>
+          <select id="f-customerType" class="filter-input"><option value="">All Types</option></select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="f-membership">Membership</label>
+          <select id="f-membership" class="filter-input"><option value="">All</option></select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="f-segment">Customer Segment</label>
+          <select id="f-segment" class="filter-input"><option value="">All Segments</option></select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="f-category">Product Category</label>
+          <select id="f-category" class="filter-input"><option value="">All Categories</option></select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="f-payment">Payment Method</label>
+          <select id="f-payment" class="filter-input"><option value="">All Payments</option></select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="f-channel">Sales Channel</label>
+          <select id="f-channel" class="filter-input"><option value="">All Channels</option></select>
+        </div>
+
+      </div>
+      <div class="flex gap-2 mt-3">
+        <button id="applyFilters" class="btn-primary text-sm px-4 py-1.5 rounded-lg">Apply Filters</button>
+        <button id="resetFilters" class="btn-secondary text-sm px-4 py-1.5 rounded-lg">Reset</button>
+        <span id="filterCount" class="self-center text-xs text-gray-500 dark:text-gray-400"></span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ══════════════════════════════════════════
+       MAIN CONTENT
+  ══════════════════════════════════════════ -->
+  <main class="max-w-screen-2xl mx-auto px-4 py-6" id="dashboardMain">
+
+    <!-- ── KPI CARDS ─────────────────────────────────────────────────────── -->
+    <section aria-label="Key Performance Indicators" class="mb-8">
+      <h2 class="section-title">Key Performance Indicators</h2>
+      <div class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-4 gap-4" id="kpiGrid">
+        <!-- KPI cards injected by JS -->
+      </div>
+    </section>
+
+    <!-- ── REVENUE TRENDS ────────────────────────────────────────────────── -->
+    <section aria-label="Revenue Trends" class="mb-8">
+      <h2 class="section-title">Revenue Trends</h2>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="chart-card">
+          <h3 class="chart-title">Monthly Revenue Trend</h3>
+          <div class="chart-wrapper"><canvas id="chartMonthlyRevenue" aria-label="Monthly Revenue Trend"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3 class="chart-title">Daily Transactions Trend</h3>
+          <div class="chart-wrapper"><canvas id="chartDailyTx" aria-label="Daily Transactions Trend"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── BRANCH & CITY ──────────────────────────────────────────────────── -->
+    <section aria-label="Branch and City Performance" class="mb-8">
+      <h2 class="section-title">Branch &amp; City Performance</h2>
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div class="chart-card lg:col-span-2">
+          <h3 class="chart-title">Revenue by Branch</h3>
+          <div class="chart-wrapper"><canvas id="chartRevBranch" aria-label="Revenue by Branch"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3 class="chart-title">Revenue by City</h3>
+          <div class="chart-wrapper"><canvas id="chartRevCity" aria-label="Revenue by City"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── PRODUCT ANALYSIS ───────────────────────────────────────────────── -->
+    <section aria-label="Product Analysis" class="mb-8">
+      <h2 class="section-title">Product Analysis</h2>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="chart-card">
+          <h3 class="chart-title">Revenue by Product Category</h3>
+          <div class="chart-wrapper"><canvas id="chartRevCategory" aria-label="Revenue by Category"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3 class="chart-title">Quantity Sold by Product Category</h3>
+          <div class="chart-wrapper"><canvas id="chartQtyCategory" aria-label="Quantity by Category"></canvas></div>
+        </div>
+        <div class="chart-card lg:col-span-2">
+          <h3 class="chart-title">Top 10 Best Selling Products</h3>
+          <div class="chart-wrapper h-72"><canvas id="chartTop10Products" aria-label="Top 10 Products"></canvas></div>
+        </div>
+        <div class="chart-card lg:col-span-2">
+          <h3 class="chart-title">Product Popularity Ranking (by Revenue)</h3>
+          <div class="chart-wrapper h-80"><canvas id="chartProductRanking" aria-label="Product Popularity"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── CUSTOMER ANALYSIS ──────────────────────────────────────────────── -->
+    <section aria-label="Customer Analysis" class="mb-8">
+      <h2 class="section-title">Customer Analysis</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="chart-card">
+          <h3 class="chart-title">Customer Segment Distribution</h3>
+          <div class="chart-wrapper"><canvas id="chartSegment" aria-label="Customer Segments"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3 class="chart-title">Customer Type Distribution</h3>
+          <div class="chart-wrapper"><canvas id="chartCustType" aria-label="Customer Types"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3 class="chart-title">Membership Status Distribution</h3>
+          <div class="chart-wrapper"><canvas id="chartMembership" aria-label="Membership Status"></canvas></div>
+        </div>
+        <div class="chart-card sm:col-span-2 lg:col-span-2">
+          <h3 class="chart-title">Average Spending by Customer Segment</h3>
+          <div class="chart-wrapper"><canvas id="chartAvgSpendSegment" aria-label="Avg Spending by Segment"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3 class="chart-title">Visit Frequency Distribution</h3>
+          <div class="chart-wrapper"><canvas id="chartVisitFreq" aria-label="Visit Frequency"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── PAYMENT & CHANNEL ──────────────────────────────────────────────── -->
+    <section aria-label="Payment and Sales Channel" class="mb-8">
+      <h2 class="section-title">Payment &amp; Sales Channels</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div class="chart-card">
+          <h3 class="chart-title">Payment Method Distribution</h3>
+          <div class="chart-wrapper"><canvas id="chartPayment" aria-label="Payment Methods"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3 class="chart-title">Sales Channel Distribution</h3>
+          <div class="chart-wrapper"><canvas id="chartChannel" aria-label="Sales Channels"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3 class="chart-title">Revenue by Sales Channel</h3>
+          <div class="chart-wrapper"><canvas id="chartRevChannel" aria-label="Revenue by Channel"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── ADVANCED ANALYTICS ─────────────────────────────────────────────── -->
+    <section aria-label="Advanced Analytics" class="mb-8">
+      <h2 class="section-title">Advanced Analytics</h2>
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <div class="chart-card">
+          <h3 class="chart-title">Discount vs Revenue (Scatter)</h3>
+          <p class="text-xs text-gray-500 dark:text-gray-400 mb-2">Sampled — each point = one transaction</p>
+          <div class="chart-wrapper"><canvas id="chartScatter" aria-label="Discount vs Revenue Scatter"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <h3 class="chart-title">Top Branch Performance</h3>
+          <div class="chart-wrapper"><canvas id="chartBranchPerf" aria-label="Top Branch Performance"></canvas></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ── BUSINESS INSIGHTS ──────────────────────────────────────────────── -->
+    <section aria-label="Business Insights" class="mb-8">
+      <h2 class="section-title">📊 Business Insights</h2>
+      <div id="insightsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Insight cards injected by JS -->
+      </div>
+    </section>
+
+    <!-- ── MARKETING RECOMMENDATIONS ─────────────────────────────────────── -->
+    <section aria-label="Marketing Recommendations" class="mb-8">
+      <h2 class="section-title">🚀 Marketing Recommendations</h2>
+      <div id="recsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Recommendation cards injected by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer class="border-t border-gray-200 dark:border-gray-700 text-center py-4 text-xs text-gray-400 dark:text-gray-500">
+    Coffee Shop BI Dashboard &mdash; Powered by Chart.js &amp; Tailwind CSS &mdash; Data: coffee_shop_dataset.json
+  </footer>
+
+  <!-- Main script -->
+  <script src="script.js"></script>
+</body>
+</html>
